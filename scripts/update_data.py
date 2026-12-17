@@ -88,7 +88,7 @@ def runs(dates):
     return out
 
 
-def build_sessions(rows, rink_ids):
+def build_sessions(rows, rink_ids, today):
     groups = defaultdict(set)
     unknown = set()
     for row in rows:
@@ -109,7 +109,8 @@ def build_sessions(rows, rink_ids):
         d = date.fromisoformat(row["First Date"])
         last = date.fromisoformat(row["Last Date"])
         while d <= last:
-            groups[key].add(d)
+            if d >= today:
+                groups[key].add(d)
             d += timedelta(days=7)
 
     sessions = []
@@ -141,24 +142,28 @@ def main():
     old = json.loads(DATA.read_text(encoding="utf-8"))
     rink_ids = {r["id"] for r in old["rinks"]}
 
-    sessions, unknown = build_sessions(drop_in_rows(), rink_ids)
+    today = datetime.now(ZoneInfo("America/Toronto")).date()
+    sessions, unknown = build_sessions(drop_in_rows(), rink_ids, today)
     if not sessions:
         sys.exit("No shinny sessions found in the feed; leaving data.json alone.")
     for title in sorted(unknown):
         print(f"warning: skipped unknown kids' title: {title}")
 
-    today = datetime.now(ZoneInfo("America/Toronto")).date().isoformat()
     new = {
-        "updated": today,
+        "updated": today.isoformat(),
         "through": max(s[8] for s in sessions),
         "home": old["home"],
         "rinks": old["rinks"],
         "s": sessions,
     }
 
-    before, after = expand(old["s"]), expand(sessions)
+    # Compare from today on; past dates drop off by design.
+    cutoff = today.isoformat()
+    before = {x for x in expand(old["s"]) if x[6] >= cutoff}
+    after = expand(sessions)
     print(f"{len(sessions)} sessions at {len(rink_ids)} rinks, through {new['through']}")
-    print(f"vs current file: {len(after - before)} slots added, {len(before - after)} removed")
+    print(f"vs current file from {cutoff}: {len(after - before)} slots added, "
+          f"{len(before - after)} removed")
     if check:
         for label, diff in (("added", after - before), ("removed", before - after)):
             for slot in sorted(diff)[:25]:
