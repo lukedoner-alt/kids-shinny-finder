@@ -12,7 +12,7 @@
    PICTURE: the live list of upcoming kids' shinny slots, big hanging times
    COLOUR and TYPE: ice white, deep navy, red line #d62828, blue line #1f4fd1; Barlow Condensed times, Barlow body
    LAYOUT: title, controls, day strip, schedule list, then rinks and notes */
-:root{color-scheme:light dark;--bg:light-dark(#f3f7fa,#0b1422);--card:light-dark(#fff,#132036);--ink:light-dark(#0d1b2a,#e8eef5);--mute:light-dark(#5a6878,#9fb0c3);--line:light-dark(#d9e2ea,#22324b);--red:#d62828;--blue:light-dark(#1f4fd1,#6d93ff);--soft:light-dark(#e8eefb,#1a2b4a)}
+:root{color-scheme:light dark;--bg:light-dark(#f3f7fa,#0b1422);--card:light-dark(#fff,#132036);--ink:light-dark(#0d1b2a,#e8eef5);--mute:light-dark(#5a6878,#9fb0c3);--line:light-dark(#d9e2ea,#22324b);--red:#d62828;--blue:light-dark(#1f4fd1,#6d93ff);--on-blue:light-dark(#fff,#0b1422);--soft:light-dark(#e8eefb,#1a2b4a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
@@ -44,39 +44,55 @@ h1{font-size:clamp(32px,6vw,48px);margin:0 0 6px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .lbl{font-weight:600;font-size:14px;color:var(--mute);margin-right:4px}
 .chip{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:0 14px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
-.chip[aria-pressed=true]{border-color:var(--blue);background:var(--blue);color:#fff}
+.chip[aria-pressed=true]{border-color:var(--blue);background:var(--blue);color:var(--on-blue)}
+.dot{display:inline-block;flex:none;width:10px;height:10px;border-radius:50%;background:var(--k);box-shadow:0 0 0 2px var(--card);margin-right:7px;vertical-align:1px}
+.k-C{--k:var(--red)}.k-G{--k:#e08a00}.k-Y{--k:var(--blue)}.k-O{--k:var(--mute)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .chip:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 input,select{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
 input{width:84px}
 .days{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
 .days .chip{flex:none;display:flex;flex-direction:column;justify-content:center;line-height:1.1;padding:6px 14px}
-.days .chip small{font-weight:500;font-size:13px;opacity:.8}
+.days .chip small{font-weight:500;font-size:13px;color:var(--mute)}
+.days .chip[aria-pressed=true] small{color:inherit}
 </style>
 <section class="band" aria-label="Filters">
 <div class="ctl">
 <div class="row"><label class="lbl" for="age">Kid's age</label><input id="age" type="number" min="3" max="24" inputmode="numeric" placeholder="any">
 <label class="lbl" for="dist" style="margin-left:10px">Within</label><select id="dist"><option value="3">3 km</option><option value="5">5 km</option><option value="7" selected>7 km</option></select></div>
 <div class="row" id="cats"></div>
-<div class="days" id="days" role="tablist" aria-label="Day"></div>
+<div class="days" id="days" role="group" aria-label="Day"></div>
 </div>
 </section>
 
 <style>
-.list{display:grid;gap:10px}
-.s{display:grid;grid-template-columns:7.2em minmax(0,1fr);gap:4px 16px;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--blue);border-radius:12px;padding:12px 16px}
-.s.k-C{border-left-color:var(--red)}.s.k-G{border-left-color:#e08a00}.s.k-O{border-left-color:var(--mute)}
-.s.past{opacity:.45}
+.list{display:grid;gap:10px;list-style:none;margin:0;padding:0}
+.s{display:grid;grid-template-columns:7.2em minmax(0,1fr);gap:4px 16px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.tag{font-size:15px;margin-top:2px}
+.tag b{font-weight:600}
+.nw,.ad a{white-space:nowrap}
+.ad{font-size:15px;color:var(--mute)}
+.ad a{font-weight:600;display:inline-block;padding:10px 0;margin:-10px 0}
+.s.past{background:transparent}
+.s.past .tm,.s.past .rk,.s.past .tag{color:var(--mute)}
+.ended{border:1px solid var(--line);color:var(--mute);border-radius:6px;padding:0 6px;font-size:12px;font-weight:700;margin-left:6px;vertical-align:2px}
+.ended-list{margin-top:14px}
+.ended-list summary{cursor:pointer;font-weight:600;color:var(--mute);padding:10px 0}
+.ended-list .list{margin-top:6px}
 .tm{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:26px;line-height:1;white-space:nowrap}
 .tm small{display:block;font-size:16px;color:var(--mute);font-weight:600;margin-top:2px}
 .rk{font-weight:600;font-size:17px}
 .pg{color:var(--mute);font-size:15px}
 .now{color:#fff;background:var(--red);border-radius:6px;padding:1px 7px;font-size:12px;font-weight:700;margin-left:6px;vertical-align:2px}
 .empty{padding:28px;text-align:center;color:var(--mute);background:var(--card);border-radius:12px;border:1px dashed var(--line)}
+.empty p{margin:0 0 12px}.empty p:last-child{margin:0}
+.empty .et{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:24px;line-height:1.1;color:var(--ink);margin-bottom:6px}
 @media(max-width:480px){.s{grid-template-columns:minmax(0,1fr)}.tm{font-size:24px}.tm small{display:inline;margin-left:6px}}
 </style>
-<section class="band" style="padding-top:0" aria-live="polite">
+<section class="band" style="padding-top:0">
 <h2 class="t" id="dayhead" style="font-size:28px;margin:0 0 12px">Today</h2>
-<div class="list" id="list"><div class="empty">Loading schedule…</div></div>
+<p class="sr" id="status" aria-live="polite"></p>
+<div id="list"><div class="empty">Loading schedule…</div></div>
 </section>
 
 <style>
@@ -102,7 +118,7 @@ input{width:84px}
 <section class="faq"><div class="band">
 <h2 class="t" style="font-size:28px;margin:0">How to read this</h2>
 <h3>The shinny types</h3>
-<p>The City's kids' hockey slots are called shinny: <b>Child</b> (about 6–12), <b>Youth</b> (about 13–17 or 18), and <b>Child with caregiver</b> for younger kids with a parent on the ice. Supervised shinny means staff on site, no slap shots, no body contact and one puck. <b>Open / unsupervised</b> shinny is all ages, adults included.</p>
+<p>The City's kids' hockey slots are called shinny: <b>Kids</b> (the City calls it Child, about 6–12), <b>Youth</b> (about 13–17 or 18), and <b>With caregiver</b> for younger kids with a parent on the ice. Supervised shinny means staff on site, no slap shots, no body contact and one puck. <b>Open</b> shinny is all ages, adults included; some open slots are supervised and some aren't.</p>
 <h3>Ages</h3>
 <p>Age ranges differ by rink (Queensway's child slot is 9–13, Prince of Wales is 6–12). Enter an age above and only slots that allow it are shown.</p>
 <h3>Before you drive over</h3>
@@ -112,9 +128,11 @@ input{width:84px}
 
 <script>
 {
-const CAT={C:['Shinny: Child','C'],CGi:['Shinny: Child (Girls)','C'],F:['Shinny with Family','C'],Y:['Shinny: Youth','Y'],YG:['Shinny: Youth (Girls)','Y'],CG:['Shinny: Child with Caregiver','G'],CGU:['Child with Caregiver (unsupervised)','G'],EY:['Early Years with Caregiver','G'],O:['Shinny (all ages, supervised)','O'],U:['Shinny (all ages, unsupervised)','O']};
-const GROUPS=[['C','Kids'],['Y','Youth'],['G','With caregiver'],['O','Open / all ages']];
-const DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+// category code -> [group, extra detail shown on the row]
+const CAT={C:['C',''],CGi:['C','girls only'],F:['C','family shinny'],Y:['Y',''],YG:['Y','girls only'],CG:['G',''],CGU:['G','unsupervised'],EY:['G','early years'],O:['O','supervised'],U:['O','unsupervised']};
+const GROUPS=[['C','Kids'],['Y','Youth'],['G','With caregiver'],['O','Open (all ages)']];
+const GL={C:'Kids',Y:'Youth',G:'With caregiver',O:'Open'};
+const DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],DF=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -128,6 +146,10 @@ try{Object.assign(st,JSON.parse(localStorage.getItem('shinny')||'{}'));st.day=0}
 const save=()=>{try{localStorage.setItem('shinny',JSON.stringify({age:st.age,dist:st.dist,cats:st.cats}))}catch(e){}};
 let D=null,R={};
 const $=id=>document.getElementById(id);
+// only touch the DOM when the markup really changed (the list re-checks every minute)
+const setHTML=(el,h)=>{if(el._h!==h){el.innerHTML=h;el._h=h}};
+const nowMin=()=>{const n=new Date();return n.getHours()*60+n.getMinutes()};
+const mapUrl=r=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(r.name+', '+r.addr+', Toronto');
 const ageEl=$('age'),distEl=$('dist');
 ageEl.value=st.age;distEl.value=String(st.dist);
 
@@ -139,8 +161,8 @@ function sessionsOn(d){
     const[id,c,mn,mx,days,a,b,f,t,h]=s;
     if(key<f||key>t||!days.includes(String(dow)))continue;
     if(h&&SKIP.includes(key))continue;
-    const r=R[id];if(!r||r.km>st.dist)continue;
-    const g=CAT[c][1];if(!st.cats[g])continue;
+    const r=R[id];if(!r||r.km>st.dist||!CAT[c])continue;
+    const g=CAT[c][0];if(!st.cats[g])continue;
     const age=parseInt(st.age,10);if(!isNaN(age)&&(age<mn||age>mx))continue;
     out.push({r,c,mn,mx,a,b,g});
   }
@@ -148,29 +170,78 @@ function sessionsOn(d){
 }
 
 function renderCats(){
-  $('cats').innerHTML='<span class="lbl">Show</span>'+GROUPS.map(([g,l])=>`<button class="chip" data-g="${g}" aria-pressed="${!!st.cats[g]}">${l}</button>`).join('');
+  $('cats').innerHTML='<span class="lbl">Show</span>'+GROUPS.map(([g,l])=>`<button class="chip k-${g}" data-g="${g}" aria-pressed="${!!st.cats[g]}"><span class="dot" aria-hidden="true"></span>${l}</button>`).join('');
 }
 function renderDays(){
-  $('days').innerHTML=dayList().map((d,i)=>{const n=sessionsOn(d).length;return `<button class="chip" role="tab" data-i="${i}" aria-pressed="${st.day===i}" aria-selected="${st.day===i}">${i===0?'Today':i===1?'Tomorrow':DN[d.getDay()]}<small>${MN[d.getMonth()]} ${d.getDate()} · ${n}</small></button>`}).join('');
+  const nm=nowMin();
+  setHTML($('days'),dayList().map((d,i)=>{
+    const ss=sessionsOn(d);
+    // Today counts only what's still to come
+    const n=i===0?ss.filter(x=>mins(x.b)>nm).length:ss.length;
+    const c=i===0?(n?n+' left':'none left'):n;
+    return `<button class="chip" data-i="${i}" aria-pressed="${st.day===i}">${i===0?'Today':i===1?'Tomorrow':DN[d.getDay()]}<small>${MN[d.getMonth()]} ${d.getDate()} · ${c}</small></button>`}).join(''));
+}
+function row(x,state){
+  const ages=x.mx>=99?(x.mn?'ages '+x.mn+'+':'all ages'):'ages '+x.mn+'–'+x.mx;
+  const bits=[`<b>${GL[x.g]}</b>`];
+  if(CAT[x.c][1])bits.push(CAT[x.c][1]);
+  if(x.g==='G')bits.push('an adult skates too');
+  bits.push(ages);
+  const badge=state==='live'?'<span class="now">ON NOW</span>':state==='past'?'<span class="ended">Ended</span>':'';
+  return `<li class="s k-${x.g}${state==='past'?' past':''}"><div class="tm">${hm(x.a)}<small>to ${hm(x.b)}</small></div><div><div class="rk">${esc(x.r.name)} <span class="pg">· ${x.r.km.toFixed(1)} km</span>${badge}</div><div class="tag"><span class="dot" aria-hidden="true"></span>${bits.map(b=>`<span class="nw">${b}</span>`).join(' · ')}</div><div class="ad">${esc(x.r.addr)} · <a href="${mapUrl(x.r)}">Directions ↗</a></div></div></li>`;
+}
+// first day after today (within the strip) that has a matching session
+function nextUp(){
+  const ds=dayList();
+  for(let i=1;i<ds.length;i++){
+    if(ymd(ds[i])>D.through)break;
+    const ss=sessionsOn(ds[i]);
+    if(ss.length)return{i,x:ss[0],label:i===1?'Tomorrow':DF[ds[i].getDay()]};
+  }
+  return null;
 }
 function renderList(){
-  const d=dayList()[st.day],now=new Date(),nm=now.getHours()*60+now.getMinutes();
-  $('dayhead').textContent=(st.day===0?'Today, ':st.day===1?'Tomorrow, ':'')+DN[d.getDay()]+' '+MN[d.getMonth()]+' '+d.getDate();
-  if(ymd(d)>D.through){$('list').innerHTML=`<div class="empty">The City hasn't published times past ${esc(D.through)} yet. Check the rink pages below.</div>`;return}
-  const ss=sessionsOn(d);
-  if(!ss.length){$('list').innerHTML='<div class="empty">Nothing matches on this day. Try another day, a wider distance, or turn on Open / all ages.</div>';return}
-  $('list').innerHTML=ss.map(x=>{
-    const past=st.day===0&&mins(x.b)<=nm,live=st.day===0&&mins(x.a)<=nm&&mins(x.b)>nm;
-    const ages=x.mx>=99?(x.mn?x.mn+'+':'All ages'):x.mn+'–'+x.mx;
-    return `<div class="s k-${x.g}${past?' past':''}"><div class="tm">${hm(x.a)}<small>to ${hm(x.b)}</small></div><div><div class="rk">${esc(x.r.name)} <span class="pg">· ${x.r.km.toFixed(1)} km</span>${live?'<span class="now">ON NOW</span>':''}</div><div class="pg">${esc(CAT[x.c][0])} · ages ${ages}</div></div></div>`}).join('');
+  const i=st.day,d=dayList()[i],nm=nowMin();
+  const head=(i===0?'Today, ':i===1?'Tomorrow, ':'')+DN[d.getDay()]+' '+MN[d.getMonth()]+' '+d.getDate();
+  $('dayhead').textContent=head;
+  let html,status;
+  const plural=n=>n+' session'+(n===1?'':'s');
+  if(ymd(d)>D.through){
+    html=`<div class="empty">The City hasn't published times past ${esc(D.through)} yet. Check the rink pages below.</div>`;
+    status=head+': times not published yet';
+  }else{
+    const ss=sessionsOn(d);
+    if(!ss.length){
+      html='<div class="empty">Nothing matches on this day. Try another day, a wider distance, or turn on Open (all ages).</div>';
+      status=head+': nothing matches';
+    }else if(i!==0){
+      html=`<ul class="list">${ss.map(x=>row(x,'')).join('')}</ul>`;
+      status=head+': '+plural(ss.length);
+    }else{
+      const up=ss.filter(x=>mins(x.b)>nm),gone=ss.filter(x=>mins(x.b)<=nm);
+      if(up.length)html=`<ul class="list">${up.map(x=>row(x,mins(x.a)<=nm?'live':'')).join('')}</ul>`;
+      else{
+        const nx=nextUp();
+        html='<div class="empty"><p class="et">Nothing left today.</p>'+(nx
+          ?`<p>Next: ${nx.label}, ${hm(nx.x.a)} at ${esc(nx.x.r.name)}.</p><button class="chip go" data-i="${nx.i}">See ${nx.label}'s times</button>`
+          :'<p>Nothing else matches in the next week. Try a wider distance or another age.</p>')+'</div>';
+      }
+      if(gone.length)html+=`<details class="ended-list"${st.showEnded?' open':''}><summary>${plural(gone.length)} already ended today</summary><ul class="list">${gone.map(x=>row(x,'past')).join('')}</ul></details>`;
+      status=`Today: ${plural(up.length)} left`+(gone.length?`, ${gone.length} ended`:'');
+    }
+  }
+  setHTML($('list'),html);
+  if($('status').textContent!==status)$('status').textContent=status;
 }
 function renderRinks(){
-  $('rinks').innerHTML=D.rinks.slice().sort((a,b)=>a.km-b.km).map(r=>`<div class="rc"><span class="km">${r.km.toFixed(1)} km</span><h3>${esc(r.name)}</h3><p>${esc(r.addr)}</p>${r.note?`<div class="note">${esc(r.note)}</div>`:''}<div class="links"><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.name+', '+r.addr+', Toronto')}">Map ↗</a><a href="https://www.toronto.ca/data/parks/prd/facilities/complex/${Number(r.id)}/index.html">City page ↗</a></div></div>`).join('');
+  $('rinks').innerHTML=D.rinks.slice().sort((a,b)=>a.km-b.km).map(r=>`<div class="rc"><span class="km">${r.km.toFixed(1)} km</span><h3>${esc(r.name)}</h3><p>${esc(r.addr)}</p>${r.note?`<div class="note">${esc(r.note)}</div>`:''}<div class="links"><a href="${mapUrl(r)}">Map ↗</a><a href="https://www.toronto.ca/data/parks/prd/facilities/complex/${Number(r.id)}/index.html">City page ↗</a></div></div>`).join('');
 }
 function all(){renderCats();renderDays();renderList()}
 
 $('cats').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;st.cats[b.dataset.g]=!st.cats[b.dataset.g];save();all()});
 $('days').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;st.day=+b.dataset.i;renderDays();renderList()});
+$('list').addEventListener('click',e=>{const b=e.target.closest('.go');if(!b)return;st.day=+b.dataset.i;renderDays();renderList();$('dayhead').scrollIntoView({block:'nearest'})});
+$('list').addEventListener('toggle',e=>{if(e.target.classList.contains('ended-list'))st.showEnded=e.target.open},true);
 ageEl.addEventListener('input',()=>{st.age=ageEl.value;save();renderDays();renderList()});
 distEl.addEventListener('change',()=>{st.dist=+distEl.value;save();renderDays();renderList()});
 
@@ -179,8 +250,8 @@ fetch('data.json').then(r=>r.json()).then(j=>{
   const u=parse(D.updated),t=parse(D.through);
   $('asof').textContent=`Times as of ${MN[u.getMonth()]} ${u.getDate()} · published through ${MN[t.getMonth()]} ${t.getDate()}`;
   all();renderRinks();
-  setInterval(renderList,60000);
-}).catch(()=>{$('list').innerHTML='<div class="empty">Couldn\'t load the schedule. Try reloading.</div>'});
+  setInterval(()=>{renderDays();renderList()},60000);
+}).catch(()=>{$('asof').textContent="Couldn't load times";$('list').innerHTML='<div class="empty">Couldn\'t load the schedule. Try reloading.</div>'});
 }
 </script>
 </body>
