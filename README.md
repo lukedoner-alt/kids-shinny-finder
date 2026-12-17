@@ -23,10 +23,8 @@ Then open http://localhost:8000.
 
 ## Updating the schedule
 
-Replace `data.json` with fresh data, then commit and push:
+This happens on its own. The **Update rink times** GitHub Action (`.github/workflows/update-data.yml`) runs every day at about 5 am Toronto time. It runs `scripts/update_data.py`, which pulls the City's drop-in feed, rebuilds the sessions in `data.json`, and commits the result. GitHub Pages then republishes the site.
 
-```
-git add data.json
-git commit -m "Refresh schedule"
-git push
-```
+- The rink list (names, addresses, map points, notes) is kept as-is; only times change. To add a rink, add it to `rinks` in `data.json` with its City location ID.
+- To run it now: GitHub → Actions → Update rink times → Run workflow. Tick *dry run* to see what would change without committing.
+- If the City's feed is down or empty, the run fails, nothing is changed, and GitHub emails you.
