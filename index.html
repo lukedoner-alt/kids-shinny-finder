@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kids' Shinny Finder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: practical, friendly rink-side helper for a hockey parent
+   IDEA: the rink's own schedule board, hung on the boards between the red and blue lines
+   PICTURE: the live list of upcoming kids' shinny slots, big hanging times
+   COLOUR and TYPE: ice white, deep navy, red line #d62828, blue line #1f4fd1; Barlow Condensed times, Barlow body
+   LAYOUT: title, controls, day strip, schedule list, then rinks and notes */
+:root{color-scheme:light dark;--bg:light-dark(#f3f7fa,#0b1422);--card:light-dark(#fff,#132036);--ink:light-dark(#0d1b2a,#e8eef5);--mute:light-dark(#5a6878,#9fb0c3);--line:light-dark(#d9e2ea,#22324b);--red:#d62828;--blue:light-dark(#1f4fd1,#6d93ff);--soft:light-dark(#e8eefb,#1a2b4a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,4vw,48px) max(5vw,16px);max-width:1000px;margin:0 auto}
+h1,h2,.t{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;text-wrap:balance}
+a{color:var(--blue)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--card);border-bottom:6px solid var(--red);box-shadow:0 6px 0 -3px var(--blue)}
+.top .band{padding-bottom:22px}
+h1{font-size:clamp(32px,6vw,48px);margin:0 0 6px}
+.sub{color:var(--mute);margin:0;max-width:62ch}
+.alert{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px;font-size:15px}
+.alert a{font-weight:600}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;background:var(--soft);font-size:13px;font-weight:600}
+</style>
+<header class="top"><div class="band">
+<h1>Kids' shinny near Park Lawn &amp; Queensway</h1>
+<p class="sub">Every City outdoor rink within about 7 km, filtered to the hockey slots kids can actually use. Pick an age and a day.</p>
+<div class="alert"><span class="pill" id="asof">Schedule data loading…</span>
+<a href="https://www.toronto.ca/explore-enjoy/parks-recreation/places-spaces/parks-recreation-service-alerts/outdoor-rink-closures-service-alerts/">Check today's rink closures ↗</a></div>
+</div></header>
+
+<style>
+.ctl{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.lbl{font-weight:600;font-size:14px;color:var(--mute);margin-right:4px}
+.chip{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:0 14px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{border-color:var(--blue);background:var(--blue);color:#fff}
+.chip:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+input,select{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+input{width:84px}
+.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.days .chip{flex:none;display:flex;flex-direction:column;justify-content:center;line-height:1.1;padding:6px 14px}
+.days .chip small{font-weight:500;font-size:13px;opacity:.8}
+</style>
+<section class="band" aria-label="Filters">
+<div class="ctl">
+<div class="row"><label class="lbl" for="age">Kid's age</label><input id="age" type="number" min="3" max="24" inputmode="numeric" placeholder="any">
+<label class="lbl" for="dist" style="margin-left:10px">Within</label><select id="dist"><option value="3">3 km</option><option value="5">5 km</option><option value="7" selected>7 km</option></select></div>
+<div class="row" id="cats"></div>
+<div class="days" id="days" role="tablist" aria-label="Day"></div>
+</div>
+</section>
+
+<style>
+.list{display:grid;gap:10px}
+.s{display:grid;grid-template-columns:7.2em minmax(0,1fr);gap:4px 16px;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--blue);border-radius:12px;padding:12px 16px}
+.s.k-C{border-left-color:var(--red)}.s.k-G{border-left-color:#e08a00}.s.k-O{border-left-color:var(--mute)}
+.s.past{opacity:.45}
+.tm{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:26px;line-height:1;white-space:nowrap}
+.tm small{display:block;font-size:16px;color:var(--mute);font-weight:600;margin-top:2px}
+.rk{font-weight:600;font-size:17px}
+.pg{color:var(--mute);font-size:15px}
+.now{color:#fff;background:var(--red);border-radius:6px;padding:1px 7px;font-size:12px;font-weight:700;margin-left:6px;vertical-align:2px}
+.empty{padding:28px;text-align:center;color:var(--mute);background:var(--card);border-radius:12px;border:1px dashed var(--line)}
+@media(max-width:480px){.s{grid-template-columns:minmax(0,1fr)}.tm{font-size:24px}.tm small{display:inline;margin-left:6px}}
+</style>
+<section class="band" style="padding-top:0" aria-live="polite">
+<h2 class="t" id="dayhead" style="font-size:28px;margin:0 0 12px">Today</h2>
+<div class="list" id="list"><div class="empty">Loading schedule…</div></div>
+</section>
+
+<style>
+.rinks{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))}
+.rc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.rc h3{margin:0;font-size:18px}
+.km{font-family:"Barlow Condensed",sans-serif;font-weight:700;color:var(--blue);font-size:20px;float:right}
+.rc p{margin:4px 0;font-size:15px;color:var(--mute)}
+.rc .links{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:15px;font-weight:600}
+.note{font-size:14px;color:var(--ink);background:var(--soft);border-radius:8px;padding:6px 9px;margin-top:8px}
+</style>
+<section class="band" style="padding-top:8px">
+<h2 class="t" style="font-size:28px;margin:0 0 4px">The rinks</h2>
+<p class="pg" style="margin:0 0 14px">Distances are straight-line from Park Lawn &amp; The Queensway, approximate.</p>
+<div class="rinks" id="rinks"></div>
+</section>
+
+<style>
+.faq{background:var(--card);border-top:6px solid var(--blue)}
+.faq h3{margin:18px 0 4px;font-size:18px}
+.faq p{margin:0 0 8px;max-width:68ch}
+</style>
+<section class="faq"><div class="band">
+<h2 class="t" style="font-size:28px;margin:0">How to read this</h2>
+<h3>The shinny types</h3>
+<p>The City's kids' hockey slots are called shinny: <b>Child</b> (about 6–12), <b>Youth</b> (about 13–17 or 18), and <b>Child with caregiver</b> for younger kids with a parent on the ice. Supervised shinny means staff on site, no slap shots, no body contact and one puck. <b>Open / unsupervised</b> shinny is all ages, adults included.</p>
+<h3>Ages</h3>
+<p>Age ranges differ by rink (Queensway's child slot is 9–13, Prince of Wales is 6–12). Enter an age above and only slots that allow it are shown.</p>
+<h3>Before you drive over</h3>
+<p>Rinks close after heavy snow and in warm spells, and the closures page only lists rinks with a problem. Holiday weeks (Dec 24 to Jan 1) shift around, so tap through to the rink's City page if the timing matters.</p>
+<p class="pg" style="margin-top:14px">Source: City of Toronto Open Data, drop-in programs feed.</p>
+</div></section>
+
+<script>
+{
+const CAT={C:['Shinny: Child','C'],CGi:['Shinny: Child (Girls)','C'],F:['Shinny with Family','C'],Y:['Shinny: Youth','Y'],YG:['Shinny: Youth (Girls)','Y'],CG:['Shinny: Child with Caregiver','G'],CGU:['Child with Caregiver (unsupervised)','G'],EY:['Early Years with Caregiver','G'],O:['Shinny (all ages, supervised)','O'],U:['Shinny (all ages, unsupervised)','O']};
+const GROUPS=[['C','Kids'],['Y','Youth'],['G','With caregiver'],['O','Open / all ages']];
+const DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const hm=t=>{let[h,m]=t.split(':').map(Number);const ap=h>=12?'pm':'am';h=h%12||12;return h+(m?':'+pad(m):'')+' '+ap};
+const mins=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
+const km=(a,b)=>{const R=6371,r=Math.PI/180,dl=(b[0]-a[0])*r,dg=(b[1]-a[1])*r;const x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+const SKIP=['2026-12-25','2026-12-26','2027-01-01'];
+let st={age:'',dist:7,cats:{C:true,Y:true,G:true,O:false},day:0};
+try{Object.assign(st,JSON.parse(localStorage.getItem('shinny')||'{}'));st.day=0}catch(e){}
+const save=()=>{try{localStorage.setItem('shinny',JSON.stringify({age:st.age,dist:st.dist,cats:st.cats}))}catch(e){}};
+let D=null,R={};
+const $=id=>document.getElementById(id);
+const ageEl=$('age'),distEl=$('dist');
+ageEl.value=st.age;distEl.value=String(st.dist);
+
+function dayList(){const t=new Date();t.setHours(0,0,0,0);return Array.from({length:8},(_,i)=>{const d=new Date(t);d.setDate(t.getDate()+i);return d})}
+
+function sessionsOn(d){
+  const key=ymd(d),dow=d.getDay(),out=[];
+  for(const s of D.s){
+    const[id,c,mn,mx,days,a,b,f,t,h]=s;
+    if(key<f||key>t||!days.includes(String(dow)))continue;
+    if(h&&SKIP.includes(key))continue;
+    const r=R[id];if(!r||r.km>st.dist)continue;
+    const g=CAT[c][1];if(!st.cats[g])continue;
+    const age=parseInt(st.age,10);if(!isNaN(age)&&(age<mn||age>mx))continue;
+    out.push({r,c,mn,mx,a,b,g});
+  }
+  return out.sort((x,y)=>mins(x.a)-mins(y.a)||x.r.km-y.r.km);
+}
+
+function renderCats(){
+  $('cats').innerHTML='<span class="lbl">Show</span>'+GROUPS.map(([g,l])=>`<button class="chip" data-g="${g}" aria-pressed="${!!st.cats[g]}">${l}</button>`).join('');
+}
+function renderDays(){
+  $('days').innerHTML=dayList().map((d,i)=>{const n=sessionsOn(d).length;return `<button class="chip" role="tab" data-i="${i}" aria-pressed="${st.day===i}" aria-selected="${st.day===i}">${i===0?'Today':i===1?'Tomorrow':DN[d.getDay()]}<small>${MN[d.getMonth()]} ${d.getDate()} · ${n}</small></button>`}).join('');
+}
+function renderList(){
+  const d=dayList()[st.day],now=new Date(),nm=now.getHours()*60+now.getMinutes();
+  $('dayhead').textContent=(st.day===0?'Today, ':st.day===1?'Tomorrow, ':'')+DN[d.getDay()]+' '+MN[d.getMonth()]+' '+d.getDate();
+  if(ymd(d)>D.through){$('list').innerHTML=`<div class="empty">The City hasn't published times past ${esc(D.through)} yet. Check the rink pages below.</div>`;return}
+  const ss=sessionsOn(d);
+  if(!ss.length){$('list').innerHTML='<div class="empty">Nothing matches on this day. Try another day, a wider distance, or turn on Open / all ages.</div>';return}
+  $('list').innerHTML=ss.map(x=>{
+    const past=st.day===0&&mins(x.b)<=nm,live=st.day===0&&mins(x.a)<=nm&&mins(x.b)>nm;
+    const ages=x.mx>=99?(x.mn?x.mn+'+':'All ages'):x.mn+'–'+x.mx;
+    return `<div class="s k-${x.g}${past?' past':''}"><div class="tm">${hm(x.a)}<small>to ${hm(x.b)}</small></div><div><div class="rk">${esc(x.r.name)} <span class="pg">· ${x.r.km.toFixed(1)} km</span>${live?'<span class="now">ON NOW</span>':''}</div><div class="pg">${esc(CAT[x.c][0])} · ages ${ages}</div></div></div>`}).join('');
+}
+function renderRinks(){
+  $('rinks').innerHTML=D.rinks.slice().sort((a,b)=>a.km-b.km).map(r=>`<div class="rc"><span class="km">${r.km.toFixed(1)} km</span><h3>${esc(r.name)}</h3><p>${esc(r.addr)}</p>${r.note?`<div class="note">${esc(r.note)}</div>`:''}<div class="links"><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.name+', '+r.addr+', Toronto')}">Map ↗</a><a href="https://www.toronto.ca/data/parks/prd/facilities/complex/${Number(r.id)}/index.html">City page ↗</a></div></div>`).join('');
+}
+function all(){renderCats();renderDays();renderList()}
+
+$('cats').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;st.cats[b.dataset.g]=!st.cats[b.dataset.g];save();all()});
+$('days').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;st.day=+b.dataset.i;renderDays();renderList()});
+ageEl.addEventListener('input',()=>{st.age=ageEl.value;save();renderDays();renderList()});
+distEl.addEventListener('change',()=>{st.dist=+distEl.value;save();renderDays();renderList()});
+
+fetch('data.json').then(r=>r.json()).then(j=>{
+  D=j;for(const r of D.rinks){r.km=km(D.home,r.ll);R[r.id]=r}
+  const u=parse(D.updated),t=parse(D.through);
+  $('asof').textContent=`Times as of ${MN[u.getMonth()]} ${u.getDate()} · published through ${MN[t.getMonth()]} ${t.getDate()}`;
+  all();renderRinks();
+  setInterval(renderList,60000);
+}).catch(()=>{$('list').innerHTML='<div class="empty">Couldn\'t load the schedule. Try reloading.</div>'});
+}
+</script>
+</body>
+</html>
