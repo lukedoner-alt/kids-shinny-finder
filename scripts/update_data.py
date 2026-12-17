@@ -89,6 +89,7 @@ def runs(dates):
 
 
 def build_sessions(rows, rink_ids, today):
+    slots = defaultdict(set)
     groups = defaultdict(set)
     unknown = set()
     for row in rows:
@@ -103,15 +104,24 @@ def build_sessions(rows, rink_ids, today):
             ):
                 unknown.add(title)
             continue
+        mn, mx = age(row["Age Min"], 0), age(row["Age Max"], 99)
+        if mn >= 18:  # adults only, no use for kids
+            continue
         start = f"{int(row['Start Hour']):02d}:{int(row['Start Minute']):02d}"
         end = f"{int(row['End Hour']):02d}:{int(row['End Min']):02d}"
-        key = (rink, cat, age(row["Age Min"], 0), age(row["Age Max"], 99), start, end)
         d = date.fromisoformat(row["First Date"])
         last = date.fromisoformat(row["Last Date"])
         while d <= last:
             if d >= today:
-                groups[key].add(d)
+                slots[(rink, cat, start, end, d)].add((mn, mx))
             d += timedelta(days=7)
+
+    # The feed sometimes lists one slot twice with different age ranges
+    # (e.g. 0-8 and 6-8). Keep only ranges not covered by a wider one.
+    for (rink, cat, start, end, d), ages in slots.items():
+        for mn, mx in ages:
+            if not any(a <= mn and b >= mx and (a, b) != (mn, mx) for a, b in ages):
+                groups[(rink, cat, mn, mx, start, end)].add(d)
 
     sessions = []
     for (rink, cat, mn, mx, start, end), dates in groups.items():
